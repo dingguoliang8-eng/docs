@@ -3,10 +3,10 @@ title: "LLM Performance Tips: Latency and Throughput Optimization"
 sidebarTitle: "Performance Tips"
 description: "Practical techniques to reduce LLM application latency and increase throughput: async calls, caching, prompt compression, and inference optimization."
 ---
-LLM applications have unique performance characteristics — the bottleneck is almost always LLM inference latency, not compute or I/O. That means standard optimization approaches (faster database queries, better indexing, CDN caching) barely move the needle. You need a different mental model: minimize the number of LLM calls, make the ones you do make as fast as possible, and hide latency from users through streaming.
+A slow response doesn't tell you which part was slow. In a voice system, the model can start generating quickly while speech still waits for a full sentence, a synthesis chunk, or the playback buffer. Trace those boundaries before changing the model.
 
 <Note>
-  The optimization hierarchy that consistently pays off: **async** \> **caching** \> **model routing** \> **prompt compression** \> **inference optimization**. Work in that order. Async and caching are high-impact and low-risk; inference tuning is low-impact unless you're running at scale.
+  Change one thing at a time. If turns spend most of their time queued, work on that before optimizing first-token latency. The code below illustrates individual techniques; it isn't a production benchmark.
 </Note>
 
 ---
@@ -21,6 +21,8 @@ Profile your pipeline before optimizing — every system has a different bottlen
 | **Total Generation Time** | Full response completion time | Throughput and cost |
 | **Retrieval Latency** | Vector search + reranking time | Often the second biggest bottleneck |
 | **End-to-End Latency** | Wall clock from user request to full response | The number that actually matters to users |
+
+For speech, also mark the first nonempty TTS chunk, the first PCM send, and the first audible sound at the device. Keep those events on the same turn ID. Only subtract timestamps across machines if the clocks are aligned.
 
 Use LangSmith tracing or OpenTelemetry to get per-step timing automatically. For quick profiling during development, a timing decorator works well:
 
@@ -53,9 +55,9 @@ async def generate(messages: list) -> str:
 
 ---
 
-## Async Everything
+## Run independent I/O concurrently
 
-Python async is essential for LLM applications — LLM calls are pure I/O wait. The Python process is doing nothing while waiting for the API response. With synchronous code, that idle time blocks every other operation. With async, you can run independent operations concurrently.
+Async I/O frees the event loop while an API call waits. It doesn't make CPU-heavy code nonblocking. Only run calls concurrently when one doesn't need the other's result.
 
 Use `ainvoke` / `astream` instead of `invoke` / `stream` throughout your LangChain/LangGraph code. The async versions are almost always available and the migration is usually a one-line change.
 
@@ -89,10 +91,7 @@ async def handle_query(query: str, thread_id: str) -> str:
 ```
 
 <Tip>
-  `asyncio.gather` is your most powerful latency tool for retrieval-augmented
-  pipelines. If you're fetching conversation history, user profile data, and
-  retrieved chunks, run all three in parallel. It turns a 600ms sequential
-  operation into a 200ms parallel one.
+  Retrieval and history can run together when retrieval doesn't depend on the history. If you rewrite the query from prior turns, measure and keep that dependency.
 </Tip>
 
 ---
@@ -101,7 +100,7 @@ async def handle_query(query: str, thread_id: str) -> str:
 
 Exact-match caching (caching on the verbatim query string) has very low hit rates for LLM applications because users phrase questions differently even when they mean the same thing. Semantic caching solves this by caching on meaning rather than exact text.
 
-The idea: embed each incoming query, find the nearest cached query by cosine similarity, and if the similarity exceeds a threshold (typically 0.95), return the cached response.
+The idea: embed each incoming query, find the nearest cached query by cosine similarity, and if the similarity exceeds a threshold (chosen on a representative set of queries), return the cached response.
 
 ```python title="semantic_cache.py"
 from langchain.globals import set_llm_cache
@@ -126,10 +125,7 @@ Semantic caching is especially effective for:
 - **Expensive chains** — multi-step chains where a cache hit saves several LLM calls
 
 <Info>
-  Cache hit rates of 30–50% are realistic for support/FAQ use cases. At that
-  rate, you're cutting LLM costs by a third and slashing average latency
-  dramatically — cached responses return in &lt;50ms vs 1–3 seconds for live
-  inference.
+  Measure both hit rate and wrong hits. Keep cache entries scoped to the permissions and document versions used for the answer.
 </Info>
 
 ---
@@ -138,7 +134,7 @@ Semantic caching is especially effective for:
 
 Long prompts mean higher latency and higher cost. Every token in your prompt adds to the prefill time and the cost per call. Retrieved context is often the biggest contributor — chunking strategies frequently produce more text than the model actually needs.
 
-**LLMLingua** is the most effective tool I've found for this. It compresses retrieved context by up to 20x by removing tokens that are redundant or low-information, with minimal quality loss on downstream tasks.
+LLMLingua is one option for prompt compression. Compare answer quality and citation coverage as well as the number of tokens; compression is not worth it if it removes the evidence you need.
 
 ```python title="prompt_compression.py"
 from llmlingua import PromptCompressor
@@ -175,16 +171,16 @@ def compress_context(chunks: list[str], target_ratio: float = 0.3) -> str:
 
 Not all queries need GPT-4o. Using your most capable (and most expensive) model for every query is like using a sledgehammer to crack a nut. Simple factual lookups, yes/no questions, and classification tasks run equally well on smaller, faster, cheaper models.
 
-| Query Type | Example | Recommended Model | Relative Cost |
+| Query Type | Example | Recommended Model | Routing intent |
 |---|---|---|---|
-| Factual lookup | "What is the capital of France?" | `gpt-4o-mini` | 1x |
-| Classification | "Is this positive or negative?" | `gpt-4o-mini` | 1x |
-| Single-step Q&A | "What's the return policy?" | `gpt-4o-mini` | 1x |
-| Multi-step reasoning | "Compare these three options and recommend" | `gpt-4o` | ~17x |
-| Code generation | Writing non-trivial functions | `gpt-4o` | ~17x |
-| Analysis | "Summarize and identify themes across these docs" | `gpt-4o` | ~17x |
+| Factual lookup | "What is the capital of France?" | `gpt-4o-mini` | Lower-cost route |
+| Classification | "Is this positive or negative?" | `gpt-4o-mini` | Lower-cost route |
+| Single-step Q&A | "What's the return policy?" | `gpt-4o-mini` | Lower-cost route |
+| Multi-step reasoning | "Compare these three options and recommend" | `gpt-4o` | More capable route |
+| Code generation | Writing non-trivial functions | `gpt-4o` | More capable route |
+| Analysis | "Summarize and identify themes across these docs" | `gpt-4o` | More capable route |
 
-Here's a lightweight routing implementation using a classifier prompt:
+The table and example use illustrative model choices, not current prices or rankings. Choose the routes with a quality and cost comparison on your own tasks:
 
 ```python title="model_router.py"
 from langchain_openai import ChatOpenAI
@@ -255,7 +251,7 @@ async def chat_stream(query: str):
 
 Key principles for streaming UX:
 
-- **First token latency matters more than total generation time** — optimize your pipeline to minimize time from request to first token
+- **Measure what the user experiences**: first visible text for chat, first audible speech for voice, and completion time when they need the whole result.
 - **Combine with a skeleton UI** — render placeholder shapes before content arrives; users perceive this as faster
 - **Stream processing steps too** — if your pipeline has multiple steps, stream status updates ("Searching knowledge base...", "Generating response...") rather than showing a blank loading state
 
@@ -271,8 +267,7 @@ For self-hosted inference at scale, vLLM is the standard. These are the configur
   throughput but also increase memory pressure and per-request latency.
 
   Start with the default, then increase incrementally while monitoring GPU
-  memory utilization and p99 latency. A good rule of thumb: increase
-  `max-num-seqs` until GPU memory hits ~85%, then stop.
+  memory utilization and p99 latency. Compare p99 latency and memory headroom at each step; there isn't a universal utilization target.
 
   ```bash title="vllm_startup.sh"
   vllm serve meta-llama/Llama-3.1-8B-Instruct \
@@ -297,7 +292,7 @@ For self-hosted inference at scale, vLLM is the standard. These are the configur
 </Accordion>
 
 <Accordion title="Quantization: AWQ for Memory Efficiency">
-  AWQ (Activation-aware Weight Quantization) reduces model memory by roughly
+  AWQ reduces weight memory. The memory savings and quality trade-offs depend on the model and configuration; test both on your workload.
   50% with minimal quality degradation — typically less than 1–2% on standard
   benchmarks. This lets you fit a larger model on the same GPU, or fit the same
   model while leaving more room for KV cache.
@@ -311,8 +306,7 @@ For self-hosted inference at scale, vLLM is the standard. These are the configur
     --gpu-memory-utilization 0.90
   ```
 
-  AWQ is generally preferable to GPTQ for inference — similar compression ratio
-  with better throughput characteristics.
+  Compare AWQ and GPTQ on the target backend and hardware rather than assuming one is faster.
 </Accordion>
 
 <Accordion title="Tensor Parallelism: Multi-GPU Scaling">

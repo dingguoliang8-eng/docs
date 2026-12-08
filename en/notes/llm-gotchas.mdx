@@ -3,11 +3,11 @@ title: "LLM Gotchas: Common Pitfalls in LLM Application Development"
 sidebarTitle: "LLM Gotchas"
 description: "A catalog of common pitfalls when building LLM applications: prompt injection, hallucination, context pollution, token counting, and rate limits."
 ---
-Building with LLMs introduces a class of bugs that don't exist in deterministic software — here are the gotchas that catch most engineers at least once. Some of these cost me hours to debug. A few cost real money. All of them are avoidable once you know to look for them.
+A tool can fail and the model can still answer as if it worked. That is hard to spot if you only read the final sentence. These eight notes start with what to look for and show small examples you can adapt; the snippets aren't a record of production incidents.
 
 ---
 
-## The Gotcha Catalog
+## Eight failure modes
 
 <AccordionGroup>
 <Accordion title="Gotcha 1: Prompt Injection">
@@ -26,7 +26,7 @@ The model, trained to be helpful and follow instructions, may comply — even wi
 **Mitigations:**
 
 - **Separate untrusted content from instructions** — never interpolate raw user input directly into instruction-level positions in your prompt
-- **Use structured outputs** — JSON mode makes it harder for injected instructions to affect response format
+- **Use structured outputs** to constrain shape. Check permissions in the application before any tool runs; valid JSON doesn't make an action authorized.
 - **System-prompt hardening** — explicitly instruct the model to ignore user requests to change its behavior or ignore instructions
 - **Input sanitization** — filter or flag known injection patterns before the prompt is constructed
 
@@ -66,7 +66,7 @@ def build_prompt(user_message: str) -> str:
 - Faithfulness scoring with RAGAs in your eval pipeline
 - Citation-based answers that can be spot-checked
 
-Here's the grounding prompt pattern I use in production:
+Here's an example prompt for asking the model to cite supporting passages:
 
 ```python title="grounding_prompt.py"
 GROUNDING_PROMPT = """
@@ -98,7 +98,7 @@ This is particularly damaging in RAG: if you retrieve 20 chunks and concatenate 
 **Mitigations:**
 
 - **Rerank before inserting into context** — use a cross-encoder reranker (Cohere Rerank, BGE reranker) to find the truly most relevant chunks
-- **Limit context to top-3 to top-5 chunks**, not top-20 — less context, better retrieval, lower cost
+- **Try a smaller set of chunks**, then measure whether it still contains the evidence needed to answer. Three to five is an example, not a rule.
 - **Position matters** — put your most important context at the beginning or end of the prompt, not the middle
 
 ```python title="reranking.py"
@@ -124,7 +124,7 @@ docs = compression_retriever.invoke(query)
 
 **What actually happens:** You construct a prompt, it exceeds the context limit, and the API either returns an error (if you're lucky) or silently truncates the input (if you're not). Your RAG context — carefully retrieved — gets chopped without warning.
 
-**The fix:** use `tiktoken` for exact token counting before every API call.
+**The fix:** use a tokenizer that matches the model, and allow for chat formatting, tool definitions, and output tokens.
 
 ```python title="token_counting.py"
 import tiktoken
@@ -158,9 +158,7 @@ def build_rag_prompt(
 ```
 
 <Tip>
-  Different models use different tokenizers. `gpt-4o` and `gpt-4-turbo` use
-  `cl100k_base`. Always pass the actual model name to
-  `tiktoken.encoding_for_model()` rather than hardcoding the encoding.
+  Select the tokenizer for the actual model. A text-only count can miss the tokens added by chat templates and tool definitions.
 </Tip>
 
 </Accordion>
@@ -199,11 +197,11 @@ print(result.complexity)  # "simple"
 
 <Accordion title="Gotcha 6: Tool Call Errors Are Silent by Default">
 
-**The problem:** In LangChain's `ToolNode`, when a tool raises an exception, the error is caught and returned as a message to the agent — but the agent may not recognize it as an error state and will continue confidently, often hallucinating a successful result.
+**The problem:** Depending on how the tool runner is configured, a failure may arrive as a tool message. The model can still mistake that message for data and continue as if the call succeeded.
 
-I've had agents proceed to "summarize the search results" after their search tool returned a stack trace. The agent treated the error message as if it were real data.
+A useful regression case: make the search tool return an error and check that the agent does not claim it found a result.
 
-**The fix:** test tools individually before wiring them into agents, implement retry logic with exponential backoff, and log every tool failure explicitly.
+**The fix:** test tools individually before wiring them into agents, return an explicit status, and retry only transient failures when the action is safe to repeat.
 
 ```python title="robust_tool.py"
 from langchain_core.tools import tool
@@ -243,9 +241,9 @@ def search_web(query: str) -> str:
 
 **The layered fix:**
 
-- **Exponential backoff with jitter** on every API call — the `tenacity` library makes this easy
+- **Exponential backoff with jitter** for transient errors that are safe to retry — the `tenacity` library makes this easy
 - **A request queue with concurrency limits** — cap parallel inflight requests to stay under TPM limits
-- **Track rate limit headers** — OpenAI returns `x-ratelimit-remaining-requests` and `x-ratelimit-remaining-tokens` on every response
+- **Track rate limit headers** — OpenAI returns `x-ratelimit-remaining-requests` and `x-ratelimit-remaining-tokens` when the endpoint supplies them
 - **LiteLLM proxy** for multi-provider setups — it handles rate limit routing and failover automatically
 
 ```python title="rate_limit_handling.py"
@@ -289,7 +287,7 @@ This is especially insidious because the conversation *looks* coherent — the m
 **The fixes:**
 
 - **Detect and flag agent errors** — when a tool returns an error, treat it as a recoverable failure and consider resetting agent state
-- **LangGraph checkpointing** — save state at known-good points and roll back when something goes wrong
+- **LangGraph checkpointing** — save state at known-good points. Rolling back conversation state does not undo a tool's external side effects
 
 ```python title="checkpoint_recovery.py"
 from langgraph.checkpoint.memory import MemorySaver

@@ -1,33 +1,26 @@
 ---
 title: "Ding Guoliang · AI 工程"
 sidebarTitle: "简介"
-description: "Ding Guoliang 技术招牌：端侧语音 Agent 智控闭环与工程笔记。"
+description: "丁国梁的 AI 工程作品集：语音设备平台、开源数字人 TalkAlive 和工程笔记。"
 ---
 
-我是 **Ding Guoliang**。这个站点是技术招牌，不是教程全集。
+我是 **丁国梁**。我从 Java 后端转向 AI 应用工程，主要做实时语音和 Agent 系统。一个我经常遇到的问题是：用户插话时，正在生成的文字、排队播放的声音、还没返回的工具，分别该怎么停？
 
-近半年主线是一套 **端侧语音 Agent 智控平台**：智控台运营设备与智能体，设备侧跑实时语音会话，两边靠配置连成闭环。功能已基本打通，进入上线。案例已脱敏。
-
----
-
-## 从这里看
+## 先看两个项目
 
 <CardGroup cols={2}>
-  <Card title="智控与语音 Agent" icon="microchip" href="/projects/voice-agent-platform">
-    一天怎么用、一次对话怎么走、三层地图与深挖点。
+  <Card title="端侧语音 Agent 智控平台" icon="microchip" href="/projects/voice-agent-platform">
+    从后台改一台设备的配置讲起，再看一轮语音对话怎么跑、旧结果怎么收尾。
   </Card>
-
-  <Card title="关于我" icon="user" href="/about">
-    路径与全链路工作范围。
-  </Card>
-
-  <Card title="配置与控制面" icon="sliders" href="/notes/config-control-plane">
-    下发、本地调试与契约。
-  </Card>
-
-  <Card title="会话与打断" icon="waveform-lines" href="/notes/voice-session-interrupt">
-    双路径、幽灵播报与线程边界。
+  <Card title="TalkAlive 开源数字人" icon="video" href="https://github.com/dingguoliang8-eng/TalkAlive#-live-demo">
+    录屏里能看到口型、动作切换和打断。仓库也提供无需 GPU 的演练模式。
   </Card>
 </CardGroup>
 
-工程上更在意：能运营、能打断、失败时还能降级。细节在项目和笔记里。
+## 按问题读笔记
+
+- [后台配置改了，设备为什么没生效？](/notes/config-control-plane)
+- [用户说了停，为什么旧声音还会冒出来？](/notes/voice-session-interrupt)
+- [语音响应慢，先量哪一段？](/notes/performance-tips)
+
+[关于我](/about) · [项目与技术栈](/projects/overview)

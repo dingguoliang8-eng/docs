@@ -1,18 +1,19 @@
 ---
 title: "Edge Voice-Agent Control Platform"
 sidebarTitle: "Voice Agent Platform"
-description: "Desensitized case study: edge voice-agent control platform architecture, design choices, and launch trade-offs."
+description: "How devices get their settings, how a voice session runs, and what happens when a user interrupts a tool."
 ---
 
-Desensitized flagship case study: an **edge voice-agent control platform** I helped build over the past half year and more. The goal was a shippable loop — operate in the cloud, run real-time voice agents on the edge — not three disconnected demos.
+Operators use a web console to choose the model, voice, and tools for a device. When the device connects, the speech service runs the session using those settings. This was a team project. I worked on the admin interface, configuration delivery, and voice sessions.
 
-> No company names, product brands, customers, or internal details. Architecture roles and engineering trade-offs only.
+One issue I fixed was easy to miss: the device had already stopped speaking, but a tool from the old turn was still running. Its result could arrive after the user had moved on.
 
+This case study leaves out company, customer, and internal implementation details.
 ---
 
 ## Problem and goals
 
-Edge voice needs low latency and stable sessions; the cloud must manage devices, agents, models, knowledge bases, and team permissions. Without a shared contract you get:
+Operators need to change what a device can do without editing files on site. At the same time, the voice service needs to keep speech responsive and use only the data the device is allowed to access. We had three problems to solve:
 
 - Config that cannot be delivered per device
 - Assistants stuck in single-turn Q&A without tools or retrieval
@@ -45,11 +46,11 @@ On-device speech service (Python)
   </Card>
 
   <Card title="Control API" icon="server">
-    Business/config backend: auth, team isolation, delivery contracts.
+    Check access, keep team data separate, and deliver device settings.
   </Card>
 
   <Card title="Session plane" icon="waveform-lines">
-    Real-time speech and tool orchestration driven by config.
+    Run the configured speech pipeline and dispatch tools during the session.
   </Card>
 </CardGroup>
 
@@ -57,14 +58,12 @@ On-device speech service (Python)
 
 ## What I helped build
 
-Framed as **contributed to** (not sole ownership of the full stack):
+These were the parts I contributed to:
 
 - **Console and API**: device/agent/model/knowledge domains, team permissions and auth, config-delivery contracts to the device service
 - **On-device speech service**: session path and message routing, ASR/TTS (and end-to-end speech) integration, tool/plugin/MCP dispatch, dual-mode config with the control plane
 - **Admin web**: management UI, multi-environment API wiring, permission-aware interactions
 - **Retrieval**: knowledge/vector search (including image-vector scenarios) into the platform
-
-Deeper themes: [Agents](/en/agents/overview), [RAG](/en/rag/overview), [Multimodal](/en/multimodal/overview), [Infrastructure](/en/llm-infra/overview).
 
 ---
 
@@ -77,11 +76,19 @@ Deeper themes: [Agents](/en/agents/overview), [RAG](/en/rag/overview), [Multimod
 
 ### Real-time session pipeline
 
-Classic path: `audio → VAD → ASR → intent/tools → LLM → TTS → playback`. An end-to-end speech path is optional. Keep the connection core thin; extend via providers, plugins, and message handlers.
+Classic path: `audio → VAD → ASR → intent/tools → LLM → TTS → playback`. An end-to-end speech path is optional. Keep provider-specific behavior in adapters. Register new tools and message types separately from the connection loop.
+
+### What happens to a tool after an interruption?
+
+Suppose a user asks the device to make an image, says “never mind” before it's done, and asks something else. Stopping playback doesn't stop the image from coming back. Even if the result is dropped, the model's conversation history may only say the tool started, without saying it was canceled.
+
+I handled those separately: drop late results from the old task and record the cancellation in the conversation. That keeps the stale result away from the user and gives the model the right context for the next answer.
+
+To check the fix, I'd slow down the tool, interrupt before it finishes, and ask an unrelated question. Then I'd check whether the old audio stopped, the late result stayed out of the conversation, and the next answer moved on. Listening for silence only checks the first one.
 
 ### Tools and extensions
 
-Unify server plugins, MCP, and device capabilities behind one dispatcher so "can talk" becomes "can act". Schemas, errors, and timeouts are part of production readiness.
+Server plugins, MCP, and device tools go through one dispatcher. Each tool needs a clear input schema and a way to report errors or timeouts so the model can decide what to do next.
 
 ### Knowledge and vectors
 
@@ -96,9 +103,9 @@ Every API should declare which layer it belongs to.
 
 ---
 
-## Launch-stage trade-offs
+## What to check before rollout
 
-With the loop closed and launch underway, priorities tend to be:
+These are the checks that matter before rollout:
 
 1. **Session stability and latency** — speech is sensitive to first token and barge-in; keep streaming and async/thread-pool boundaries clear
 2. **Graceful degradation** — ASR/LLM/TTS failures must not kill the connection
@@ -128,13 +135,6 @@ More in [Lessons Learned](/en/notes/lessons-learned).
     Projects section entry and stack notes.
   </Card>
 
-  <Card title="Agents" icon="robot" href="/en/agents/overview">
-    Agent and tool-use deep-dives.
-  </Card>
-
-  <Card title="Multimodal" icon="waveform-lines" href="/en/multimodal/overview">
-    Speech and vision pipelines.
-  </Card>
 
   <Card title="Lessons learned" icon="lightbulb" href="/en/notes/lessons-learned">
     Launch-stage pitfalls.

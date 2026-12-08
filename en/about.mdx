@@ -1,14 +1,14 @@
 ---
 title: "About Me"
 sidebarTitle: "About Me"
-description: "Ding Guoliang, AI Application Engineer. Edge voice-agent platform and engineering philosophy."
+description: "Ding Guoliang: Java backend, real-time voice, agent systems, and an open-source avatar runtime."
 ---
 
 ## Introduction
 
-I am **Ding Guoliang**, an AI Application Engineer. Over the past half year my main line has been an **edge voice-agent control platform**: Vue \+ Java control plane for devices, agents, models, knowledge, and team permissions; Python on-device WebSocket speech sessions — listen, recognize, reason, speak, plus tools and on-demand retrieval. Functionally closed and entering launch.
+I'm **Ding Guoliang**. I started in Java backend development before moving into AI applications. On a team project for voice-enabled devices, I worked on the admin interface, configuration delivery, and speech sessions. In TalkAlive, I worked on keeping the avatar's audio, lip sync, and motion in step.
 
-I cover the full loop and care about systems you can operate, interrupt cleanly, and degrade safely — not demos only. Desensitized write-up: [Voice Agent Platform](/en/projects/voice-agent-platform).
+The [voice platform case study](/en/projects/voice-agent-platform) covers work I can discuss publicly. [TalkAlive](https://github.com/dingguoliang8-eng/TalkAlive#-live-demo) has public source code and a recorded demo.
 
 ---
 
@@ -17,7 +17,7 @@ I cover the full loop and care about systems you can operate, interrupt cleanly,
 ```text
 Java backend
   → AI application engineering (control plane + voice agent)
-    → Deeper agent-system and runtime questions
+    → Real-time voice and agent runtimes
 ```
 
 Backend habits still apply: auth, permissions, isolation, failure paths matter as much as models. Those constraints show up in dual-mode config, barge-in, and team data scope.
@@ -33,15 +33,15 @@ Backend habits still apply: auth, permissions, isolation, failure paths matter a
 
 <CardGroup cols={2}>
   <Card title="Flagship project" icon="microchip" href="/en/projects/voice-agent-platform">
-    Day-in-the-life, session walkthrough, depth anchors.
+    How device settings, voice sessions, and interruptions fit together.
   </Card>
 
   <Card title="Lessons learned" icon="lightbulb" href="/en/notes/lessons-learned">
-    Short retros.
+    Checks for configuration, permissions, interruption, and tool failure.
   </Card>
 
   <Card title="Projects overview" icon="folder" href="/en/projects/overview">
-    Stack and notes entry.
+    The team project, the open-source demo, and their stacks.
   </Card>
 
   <Card title="Introduction" icon="house" href="/en/introduction">
@@ -53,6 +53,6 @@ Backend habits still apply: auth, permissions, isolation, failure paths matter a
 
 ## How I think
 
-Production constraints first: felt latency, failure shape, observability. Frameworks can change; control↔session contracts, permission boundaries, and interrupt semantics should not be vague. I write judgments here so they can be revised.
+When a voice response feels slow, I first try to locate the wait: is it the first audio chunk, delivery to the device, or playback? After an interruption, I check for late tool results and stale context as well as sound.
 
-Still improving: contract checks, session baselines (first audio / barge-in / tool failure), and where multi-step agents fit in real products.
+Next on my list are automated checks for configuration changes and a baseline for first audio, interruption, and tool failure.

@@ -1,12 +1,12 @@
 ---
-title: "Hard-Won Lessons From Building Production AI Systems"
+title: "What I'd check before shipping a voice feature"
 sidebarTitle: "Lessons Learned"
-description: "Hard-won lessons from building and shipping AI agent systems, RAG pipelines, and LLM SaaS products. What worked, what failed, and what I'd do differently."
+description: "Checks for device settings, speech latency, permissions, tool failures, and session logs."
 ---
 
-These lessons come from closing the loop on an **edge voice-agent control platform** and preparing for launch — real constraints, not abstract checklists. Desensitized.
+These are the checks I'd run again on a voice platform for connected devices. A few are easy to miss in a demo: a setting can save without reaching the device, and an interrupted tool can still show up in the next answer.
 
-Flagship: [Voice Agent Platform](/en/projects/voice-agent-platform).
+Project: [Voice Agent Platform](/en/projects/voice-agent-platform).
 
 ---
 
@@ -42,13 +42,13 @@ Silent tool failures cause retry storms. Use step caps, duplicate-call detection
 
 ## 5. Measure before optimizing
 
-Without baselines, model/prompt/retrieval changes are vibes. For speech, track first-audio latency and barge-in success, not only answer quality.
+Keep a small set of repeatable sessions so a model or prompt change has something to be compared against. For speech, track first-audio latency and barge-in success, not only answer quality.
 
 ---
 
 ## 6. Observe per connection/device
 
-Without inputs, tool calls, stage latencies, and error codes keyed by session, production becomes restart-only.
+Keep stage timings, tool status, and error codes tied to a session. Avoid logging unnecessary user content. The goal is to locate the wait or failure without restarting first.
 
 ---
 
