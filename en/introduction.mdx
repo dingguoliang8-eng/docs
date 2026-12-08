@@ -1,33 +1,26 @@
 ---
 title: "Ding Guoliang · AI Engineering"
 sidebarTitle: "Introduction"
-description: "Ding Guoliang technical brand: edge voice-agent control platform and engineering notes."
+description: "Ding Guoliang's engineering portfolio: a voice platform for devices, the TalkAlive demo, and practical notes."
 ---
 
-I am **Ding Guoliang**. This site is a technical brand page, not a tutorial library.
+I'm **Ding Guoliang**. I started in Java backend development and now work on real-time voice and agent systems. One question I keep coming back to: when a user interrupts, what should happen to the text still being generated, the audio waiting to play, and the tool that hasn't returned yet?
 
-The past half year centered on an **edge voice-agent control platform**: a control console for devices and agents, plus an on-device realtime speech service, joined by a shared config contract. Functionally closed and entering launch. Desensitized.
-
----
-
-## Start here
+## Start with two projects
 
 <CardGroup cols={2}>
-  <Card title="Voice Agent Platform" icon="microchip" href="/en/projects/voice-agent-platform">
-    Flagship case: day-in-the-life, session walkthrough, depth anchors.
+  <Card title="Voice platform for connected devices" icon="microchip" href="/en/projects/voice-agent-platform">
+    Follow a settings change from the admin console to a device, then see what happens to late results after an interruption.
   </Card>
-
-  <Card title="About Me" icon="user" href="/en/about">
-    Path and full-stack scope.
-  </Card>
-
-  <Card title="Lessons Learned" icon="lightbulb" href="/en/notes/lessons-learned">
-    Short retros from shipping.
-  </Card>
-
-  <Card title="Projects Overview" icon="folder" href="/en/projects/overview">
-    Stack and notes entry.
+  <Card title="TalkAlive, an open-source avatar" icon="video" href="https://github.com/dingguoliang8-eng/TalkAlive#-live-demo">
+    Watch lip sync, motion changes, and interruptions in a recorded session. The repo also has a rehearsal mode that needs no GPU.
   </Card>
 </CardGroup>
 
-I care about systems that can be operated, interrupted cleanly, and degraded safely.
+## Read by problem
+
+- [What to check before shipping a voice feature](/en/notes/lessons-learned)
+- [Where to measure a slow response](/en/notes/performance-tips)
+- [What can go wrong when a model calls a tool](/en/notes/llm-gotchas)
+
+[About me](/en/about) · [Projects and stack](/en/projects/overview)

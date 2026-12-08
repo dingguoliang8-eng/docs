@@ -1,17 +1,17 @@
 ---
 title: "项目：端侧语音 Agent 与工程笔记"
 sidebarTitle: "概览"
-description: "项目区入口：脱敏代表项目与真实技术栈。"
+description: "语音设备平台案例、TalkAlive 演示，以及语音会话和配置相关的工程笔记。"
 ---
 
-本区是对外可讲的落地案例与工程笔记。当前头牌是脱敏后的端侧语音 Agent 智控平台。
+下面是两个项目：一个是我参与的语音设备平台，一个是可以直接看代码和演示的开源数字人。
 
 ---
 
 ## 代表项目
 
 <Card title="端侧语音 Agent 智控平台" icon="microchip" href="/projects/voice-agent-platform">
-  管理台 \+ 业务/配置 API \+ 设备侧语音服务的闭环。近半年主线，功能基本闭环并进入上线。
+  运营人员在后台给设备选模型、音色和工具。项目页写了配置怎么下发，也讲了我怎么处理打断后才回来的旧结果。
 </Card>
 
 ---
@@ -26,7 +26,7 @@ description: "项目区入口：脱敏代表项目与真实技术栈。"
 
 ---
 
-## 技术栈（与代表项目一致）
+## 语音平台用到的技术
 
 <CardGroup cols={2}>
   <Card title="智控台前端" icon="desktop">
@@ -52,15 +52,15 @@ description: "项目区入口：脱敏代表项目与真实技术栈。"
 
 <CardGroup cols={2}>
   <Card title="配置与控制面" icon="sliders" href="/notes/config-control-plane">
-    双模式、按设备配置、契约。
+    同一套语音服务怎么同时支持控制台配置和本地联调。
   </Card>
 
   <Card title="会话与打断" icon="waveform-lines" href="/notes/voice-session-interrupt">
-    走读、双路径、打断一致性。
+    一轮对话里的音频、字幕和工具，打断后怎么收尾。
   </Card>
 
   <Card title="经验总结" icon="lightbulb" href="/notes/lessons-learned">
-    跨主题短复盘。
+    配置、权限、打断和工具失败的检查项。
   </Card>
 
   <Card title="LLM 常见坑" icon="triangle-exclamation" href="/notes/llm-gotchas">

@@ -20,15 +20,15 @@
               {
                 "group": "简介",
                 "pages": [
-                  "about",
-                  "introduction"
+                  "introduction",
+                  "about"
                 ]
               },
               {
                 "group": "项目",
                 "pages": [
-                  "projects/voice-agent-platform",
-                  "projects/overview"
+                  "projects/overview",
+                  "projects/voice-agent-platform"
                 ]
               },
               {
@@ -54,15 +54,15 @@
               {
                 "group": "Introduction",
                 "pages": [
-                  "en/about",
-                  "en/introduction"
+                  "en/introduction",
+                  "en/about"
                 ]
               },
               {
                 "group": "Projects",
                 "pages": [
-                  "en/projects/voice-agent-platform",
-                  "en/projects/overview"
+                  "en/projects/overview",
+                  "en/projects/voice-agent-platform"
                 ]
               },
               {
@@ -82,12 +82,12 @@
   "navbar": {
     "primary": {
       "type": "github",
-      "href": "https://github.com/dingguoliang"
+      "href": "https://github.com/dingguoliang8-eng"
     }
   },
   "footer": {
     "socials": {
-      "github": "https://github.com/dingguoliang",
+      "github": "https://github.com/dingguoliang8-eng",
       "linkedin": "https://linkedin.com/in/dingguoliang"
     }
   },
@@ -278,5 +278,5 @@
       "permanent": true
     }
   ],
-  "description": "Ding Guoliang — AI Application Engineer. Production voice-agent platforms, RAG, multimodal pipelines, and engineering notes."
+  "description": "Ding Guoliang: real-time voice, a device platform case study, TalkAlive, and engineering notes."
 }

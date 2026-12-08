@@ -13,7 +13,7 @@ This case study leaves out company, customer, and internal implementation detail
 
 ## Problem and goals
 
-Edge voice needs low latency and stable sessions; the cloud must manage devices, agents, models, knowledge bases, and team permissions. Without a shared contract you get:
+Operators need to change what a device can do without editing files on site. At the same time, the voice service needs to keep speech responsive and use only the data the device is allowed to access. We had three problems to solve:
 
 - Config that cannot be delivered per device
 - Assistants stuck in single-turn Q&A without tools or retrieval
@@ -46,11 +46,11 @@ On-device speech service (Python)
   </Card>
 
   <Card title="Control API" icon="server">
-    Business/config backend: auth, team isolation, delivery contracts.
+    Check access, keep team data separate, and deliver device settings.
   </Card>
 
   <Card title="Session plane" icon="waveform-lines">
-    Real-time speech and tool orchestration driven by config.
+    Run the configured speech pipeline and dispatch tools during the session.
   </Card>
 </CardGroup>
 
@@ -76,7 +76,7 @@ These were the parts I contributed to:
 
 ### Real-time session pipeline
 
-Classic path: `audio → VAD → ASR → intent/tools → LLM → TTS → playback`. An end-to-end speech path is optional. Keep the connection core thin; extend via providers, plugins, and message handlers.
+Classic path: `audio → VAD → ASR → intent/tools → LLM → TTS → playback`. An end-to-end speech path is optional. Keep provider-specific behavior in adapters. Register new tools and message types separately from the connection loop.
 
 ### What happens to a tool after an interruption?
 
@@ -88,7 +88,7 @@ To check the fix, I'd slow down the tool, interrupt before it finishes, and ask 
 
 ### Tools and extensions
 
-Unify server plugins, MCP, and device capabilities behind one dispatcher so "can talk" becomes "can act". Schemas, errors, and timeouts are part of production readiness.
+Server plugins, MCP, and device tools go through one dispatcher. Each tool needs a clear input schema and a way to report errors or timeouts so the model can decide what to do next.
 
 ### Knowledge and vectors
 
