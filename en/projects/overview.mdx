@@ -16,6 +16,16 @@ This section holds tellable case studies and engineering notes. The flagship is 
 
 ---
 
+## Open-source project
+
+<Card title="TalkAlive: Real-Time Interactive Avatar Runtime" icon="video" href="https://github.com/dingguoliang8-eng/TalkAlive#-live-demo">
+  An open-source avatar runtime built around WebRTC. When a user interrupts, it cancels LLM generation for that turn, stops speech, clears queued audio, and returns the avatar to idle. The RTX 4090 D demo ran at a steady 25 FPS with MuseTalk 1.5 and Edge-TTS, using about 3.4 GB of VRAM at steady state. A separate rehearsal mode runs without a GPU.
+</Card>
+
+[GitHub source](https://github.com/dingguoliang8-eng/TalkAlive) · [Recorded demo](https://github.com/dingguoliang8-eng/TalkAlive#-live-demo) · [Engineering write-up on DEV](https://dev.to/dingguoliang8eng/why-real-time-digital-humans-break-in-multi-turn-chat-4-production-bugs-we-fixed-in-talkalive-1j61)
+
+---
+
 ## Stack (aligned with the flagship)
 
 <CardGroup cols={2}>
